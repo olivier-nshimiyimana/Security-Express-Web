@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id                 String            @id @default(cuid())
+  username           String            @unique
+  passwordHash       String
+  name               String
+  /// ADMIN | WORKER
+  role               String
+  canRegisterDevices Boolean           @default(true)
+  active             Boolean           @default(true)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  createdDevices     Device[]          @relation("DeviceCreatedBy")
+  updatedDevices     Device[]          @relation("DeviceUpdatedBy")
+  confirmedDevices   Device[]          @relation("DeviceConfirmedBy")
+  logs               ProvisioningLog[]
+}
+
+model Station {
+  id           String   @id @default(cuid())
+  name         String
+  area         String
+  primaryPhone String
+  backupPhone  String   @default("")
+  /// ACTIVE | OFFLINE
+  status       String   @default("ACTIVE")
+  notes        String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  devices      Device[]
+}
+
+model Device {
+  id                      String            @id @default(cuid())
+  deviceId                String            @unique
+  simNumber               String
+  ownerName               String            @default("")
+  landmark                String            @default("")
+  lat                     Float
+  lon                     Float
+  gatePhotoPath           String?
+  stationId               String
+  station                 Station           @relation(fields: [stationId], references: [id])
+  patrolPrimaryOverride   String?
+  patrolSecondaryOverride String?
+  /// PENDING | APPROVED | REJECTED
+  reviewStatus            String            @default("PENDING")
+  reviewNote              String            @default("")
+  createdById             String?
+  createdBy               User?             @relation("DeviceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById             String?
+  updatedBy               User?             @relation("DeviceUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  confirmedById           String?
+  confirmedBy             User?             @relation("DeviceConfirmedBy", fields: [confirmedById], references: [id], onDelete: SetNull)
+  confirmedAt             DateTime?
+  configVersion           Int               @default(1)
+  lastProvisionedAt       DateTime?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+  logs                    ProvisioningLog[]
+}
+
+model ProvisioningLog {
+  id        String   @id @default(cuid())
+  deviceId  String
+  device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  payload   String
+  method    String   @default("MANUAL_SMS")
+  note      String   @default("")
+  createdAt DateTime @default(now())
+}
