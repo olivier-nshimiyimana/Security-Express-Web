@@ -40,7 +40,7 @@ export async function Shell({
         ];
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen min-w-0 overflow-x-hidden">
       <AppHeader
         userName={userName}
         role={role}
@@ -51,7 +51,7 @@ export async function Shell({
         locale={locale}
         langLabels={dict.lang}
       />
-      <main className="mx-auto max-w-6xl px-3 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-4 sm:pb-12 sm:pt-8">
+      <main className="mx-auto w-full min-w-0 max-w-6xl px-3 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-4 sm:pb-12 sm:pt-8">
         <div className="mb-4 flex flex-col gap-3 sm:mb-7 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           <div className="min-w-0">
             <h1 className="text-[1.35rem] font-semibold tracking-[-0.02em] text-[var(--text)] sm:text-[1.75rem]">
@@ -64,7 +64,7 @@ export async function Shell({
             ) : null}
           </div>
           {actions ? (
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center [&>a]:w-full [&>button]:w-full sm:[&>a]:w-auto sm:[&>button]:w-auto">
               {actions}
             </div>
           ) : null}

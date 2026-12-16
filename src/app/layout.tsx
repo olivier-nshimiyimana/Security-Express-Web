@@ -24,6 +24,11 @@ const notoCoptic = Noto_Sans_Coptic({
 export const metadata: Metadata = {
   title: "Sécurité Express Admin",
   description: "Gestion centrale des postes de patrouille et foyers TTGO T-Call",
+  applicationName: "Sécurité Express",
+  icons: {
+    icon: [{ url: "/icon", type: "image/png" }],
+    apple: [{ url: "/apple-icon", type: "image/png" }],
+  },
   appleWebApp: {
     capable: true,
     title: "Sécurité Express",
@@ -34,6 +39,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  maximumScale: 5,
   viewportFit: "cover",
   themeColor: "#c1121f",
 };

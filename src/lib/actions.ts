@@ -95,7 +95,14 @@ export async function loginAction(formData: FormData) {
     redirect(`${loginPath}?error=1`);
   }
 
-  const user = await verifyLogin(parsed.data.username, parsed.data.password);
+  let user: Awaited<ReturnType<typeof verifyLogin>> = null;
+  try {
+    user = await verifyLogin(parsed.data.username, parsed.data.password);
+  } catch {
+    // DB / infra failures must not dump a stack to the browser in production.
+    await sleep(400);
+    redirect(`${loginPath}?error=1`);
+  }
   if (!user) {
     await sleep(400);
     redirect(`${loginPath}?error=1`);
@@ -109,7 +116,12 @@ export async function loginAction(formData: FormData) {
     redirect(`${loginPath}?error=1`);
   }
 
-  await createSession(user);
+  try {
+    await createSession(user);
+  } catch {
+    await sleep(400);
+    redirect(`${loginPath}?error=1`);
+  }
   redirect(homeForRole(user.role));
 }
 
@@ -353,6 +365,12 @@ export async function confirmDeviceAction(formData: FormData) {
   const note = formString(formData, "note");
   if (!id || (decision !== "APPROVED" && decision !== "REJECTED")) {
     fail("Invalid confirmation.");
+  }
+
+  const existing = await prisma.device.findUnique({ where: { id } });
+  if (!existing) fail("Device not found.");
+  if (existing.reviewStatus !== "PENDING") {
+    fail("Only pending devices can be confirmed or rejected.");
   }
 
   await prisma.device.update({

@@ -75,15 +75,15 @@ export function ConfirmDeviceForm({
           onChange={(e) => setNote(e.target.value)}
         />
       </Field>
-      <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <form action={approveAction}>
+      <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <form action={approveAction} className="w-full sm:w-auto">
           <PendingSubmit
             label={approveLabel}
             pendingLabel={pendingLabel}
             variant="approve"
           />
         </form>
-        <form action={rejectAction}>
+        <form action={rejectAction} className="w-full sm:w-auto">
           <PendingSubmit
             label={rejectLabel}
             pendingLabel={pendingLabel}

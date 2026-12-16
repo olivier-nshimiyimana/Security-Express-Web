@@ -28,7 +28,14 @@ function redirectSameHost(request: NextRequest, pathWithSearch: string) {
 }
 
 export async function POST(request: NextRequest) {
-  const formData = await request.formData();
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return securityHeaders(
+      NextResponse.json({ error: "Expected form data" }, { status: 400 })
+    );
+  }
   const portal = String(formData.get("portal") ?? "").trim().toLowerCase();
   const loginPath = portal === "worker" ? "/login/worker" : "/login/admin";
 
@@ -68,7 +75,13 @@ export async function POST(request: NextRequest) {
     return failRedirect();
   }
 
-  const user = await verifyLogin(parsed.data.username, parsed.data.password);
+  let user: Awaited<ReturnType<typeof verifyLogin>> = null;
+  try {
+    user = await verifyLogin(parsed.data.username, parsed.data.password);
+  } catch {
+    await sleep(400);
+    return failRedirect();
+  }
   if (!user) {
     await sleep(400);
     return failRedirect();
@@ -83,11 +96,16 @@ export async function POST(request: NextRequest) {
     return failRedirect();
   }
 
-  const token = await createSessionToken(user);
-  const response = redirectSameHost(request, homeForRole(user.role));
-  response.cookies.set(COOKIE_NAME, token, sessionCookieOptions());
-  response.cookies.set("se_admin_session", "", { path: "/", maxAge: 0 });
-  return securityHeaders(response);
+  try {
+    const token = await createSessionToken(user);
+    const response = redirectSameHost(request, homeForRole(user.role));
+    response.cookies.set(COOKIE_NAME, token, sessionCookieOptions());
+    response.cookies.set("se_admin_session", "", { path: "/", maxAge: 0 });
+    return securityHeaders(response);
+  } catch {
+    await sleep(400);
+    return failRedirect();
+  }
 }
 
 export function GET() {

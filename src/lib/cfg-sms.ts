@@ -41,9 +41,40 @@ export function buildCfgSms(input: {
   return parts.join("#");
 }
 
+/** Digits for sms: URI — keep leading +, drop spaces/dashes/parentheses. */
+export function normalizeSmsRecipient(simNumber: string) {
+  const trimmed = simNumber.trim();
+  if (!trimmed) return "";
+  const hasPlus = trimmed.startsWith("+") || trimmed.startsWith("00");
+  let digits = trimmed.replace(/\D/g, "");
+  if (trimmed.startsWith("00")) digits = digits.replace(/^00/, "");
+  if (!digits) return "";
+  return hasPlus ? `+${digits}` : digits;
+}
+
+/**
+ * Cross-platform SMS compose links.
+ * - Android: prefer smsto:+243…?body=… (Chrome often ignores sms: via JS redirect)
+ * - iOS:     sms:+243…&body=…  (?body= often fails with “Could not start conversation”)
+ */
+export function buildSmsDeepLinks(simNumber: string, body: string) {
+  const to = normalizeSmsRecipient(simNumber);
+  const encoded = encodeURIComponent(body);
+  const dest = to || "";
+  return {
+    to,
+    /** Android Messages / most OEMs */
+    android: dest ? `smsto:${dest}?body=${encoded}` : `smsto:?body=${encoded}`,
+    /** Fallback if smsto is blocked */
+    androidSms: dest ? `sms:${dest}?body=${encoded}` : `sms:?body=${encoded}`,
+    ios: dest ? `sms:${dest}&body=${encoded}` : `sms:&body=${encoded}`,
+    universal: dest ? `sms:${dest}?&body=${encoded}` : `sms:?&body=${encoded}`,
+  };
+}
+
+/** @deprecated Prefer buildSmsDeepLinks + SmsComposeButton for mobile. */
 export function buildSmsDeepLink(simNumber: string, body: string) {
-  const normalized = simNumber.replace(/\s+/g, "");
-  return `sms:${normalized}?body=${encodeURIComponent(body)}`;
+  return buildSmsDeepLinks(simNumber, body).universal;
 }
 
 export function deviceWithStationCfg(
@@ -60,9 +91,11 @@ export function deviceWithStationCfg(
     landmark: device.landmark,
     pin,
   });
+  const links = buildSmsDeepLinks(device.simNumber, payload);
   return {
     payload,
-    smsLink: buildSmsDeepLink(device.simNumber, payload),
+    smsLink: links.universal,
+    smsLinks: links,
     patrol,
   };
 }

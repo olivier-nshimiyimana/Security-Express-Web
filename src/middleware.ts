@@ -26,7 +26,11 @@ export async function middleware(request: NextRequest) {
     PUBLIC.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/uploads") ||
-    pathname === "/favicon.ico"
+    pathname === "/favicon.ico" ||
+    pathname === "/icon" ||
+    pathname === "/apple-icon" ||
+    pathname.startsWith("/icon?") ||
+    pathname.startsWith("/apple-icon?")
   ) {
     return withSecurity(NextResponse.next());
   }
@@ -84,6 +88,6 @@ export async function middleware(request: NextRequest) {
 export const config = {
   // Skip static assets so middleware JWT work does not run on every image/font/css hit.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|uploads/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon$|apple-icon$|uploads/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
   ],
 };

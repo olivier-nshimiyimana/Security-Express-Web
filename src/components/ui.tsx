@@ -14,15 +14,15 @@ export function Card({
 }) {
   return (
     <section
-      className={`rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)] ${className}`}
+      className={`min-w-0 overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)] ${className}`}
     >
       {title ? (
-        <div className="border-b border-[var(--border)] px-5 py-3.5">
+        <div className="border-b border-[var(--border)] px-4 py-3.5 sm:px-5">
           <h2 className="text-[15px] font-semibold text-[var(--text)]">{title}</h2>
           {hint ? <p className="mt-0.5 text-[13px] text-[var(--text-muted)]">{hint}</p> : null}
         </div>
       ) : null}
-      <div className={title ? "p-5" : "p-5"}>{children}</div>
+      <div className="p-4 sm:p-5">{children}</div>
     </section>
   );
 }
@@ -62,12 +62,17 @@ export function Button({
   );
 }
 
-export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className = "", ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+  // Same shell metrics as PasswordInput so username/password look identical.
   return (
-    <input
-      {...props}
-      className={`min-h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-white px-3.5 py-2.5 text-[16px] text-[var(--text)] shadow-[inset_0_1px_2px_rgba(21,32,51,0.03)] transition placeholder:text-[var(--text-faint)] hover:border-[var(--border-strong)] focus:border-[var(--focus)] focus:shadow-[0_0_0_3px_rgba(37,99,235,0.15)] focus:outline-none disabled:bg-[var(--bg-muted)] sm:min-h-0 sm:text-[14px] ${props.className ?? ""}`}
-    />
+    <div
+      className={`flex min-h-11 w-full max-w-full min-w-0 items-stretch overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-white shadow-[inset_0_1px_2px_rgba(21,32,51,0.03)] transition focus-within:border-[var(--focus)] focus-within:shadow-[0_0_0_3px_rgba(37,99,235,0.15)] hover:border-[var(--border-strong)] has-[:disabled]:bg-[var(--bg-muted)] ${className}`}
+    >
+      <input
+        {...props}
+        className="min-w-0 flex-1 border-0 bg-transparent px-3.5 py-2.5 text-[16px] text-[var(--text)] outline-none placeholder:text-[var(--text-faint)] disabled:bg-transparent sm:text-[14px]"
+      />
+    </div>
   );
 }
 
@@ -102,10 +107,12 @@ export function Field({
   hint?: string;
 }) {
   return (
-    <div className="mb-4">
+    <div className="mb-4 min-w-0">
       <Label>{label}</Label>
       {children}
-      {hint ? <p className="mt-1.5 text-[12px] text-[var(--text-faint)]">{hint}</p> : null}
+      {hint ? (
+        <p className="mt-1.5 break-words text-[12px] text-[var(--text-faint)]">{hint}</p>
+      ) : null}
     </div>
   );
 }
@@ -138,10 +145,12 @@ export function LinkButton({
   href,
   children,
   variant = "secondary",
+  className = "",
 }: {
   href: string;
   children: ReactNode;
   variant?: "primary" | "secondary" | "danger" | "ghost";
+  className?: string;
 }) {
   const styles =
     variant === "primary"
@@ -154,7 +163,7 @@ export function LinkButton({
   return (
     <Link
       href={href}
-      className={`inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius)] border px-3.5 py-2.5 text-[13.5px] font-semibold transition sm:min-h-0 sm:w-auto sm:py-2 ${styles}`}
+      className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] border px-3.5 py-2.5 text-[13.5px] font-semibold transition sm:min-h-0 sm:py-2 ${styles} ${className}`}
     >
       {children}
     </Link>

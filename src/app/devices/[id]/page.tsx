@@ -10,11 +10,11 @@ import { deviceWithStationCfg } from "@/lib/cfg-sms";
 import { prisma } from "@/lib/db";
 import { ConfirmDeviceForm } from "@/components/confirm-device-form";
 import { GatePhotoField } from "@/components/gate-photo-field";
+import { SmsComposeButton } from "@/components/sms-compose-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Shell } from "@/components/shell";
 import {
   Badge,
-  Button,
   Card,
   Field,
   Input,
@@ -46,7 +46,7 @@ export default async function DeviceDetailPage({
   ]);
   if (!device) notFound();
 
-  const { payload, smsLink, patrol } = deviceWithStationCfg(device);
+  const { payload, patrol } = deviceWithStationCfg(device);
   const approved = device.reviewStatus === "APPROVED";
   const status = device.reviewStatus as "PENDING" | "APPROVED" | "REJECTED";
   const photoLabels = {
@@ -74,7 +74,7 @@ export default async function DeviceDetailPage({
         </>
       }
     >
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:gap-5 lg:grid-cols-2">
         <Card title={dict.devices.houseTitle} hint={dict.devices.houseHint}>
           {device.gatePhotoPath ? (
             <div className="relative mb-4 h-44 overflow-hidden rounded-[var(--radius)] border border-[var(--border)] sm:h-48">
@@ -97,7 +97,7 @@ export default async function DeviceDetailPage({
           </p>
           <form action={updateDeviceAction}>
             <input type="hidden" name="id" value={device.id} />
-            <div className="grid gap-x-4 sm:grid-cols-2">
+            <div className="grid min-w-0 gap-x-4 sm:grid-cols-2">
               <Field label={dict.devices.deviceId}>
                 <Input name="deviceId" required defaultValue={device.deviceId} />
               </Field>
@@ -155,21 +155,29 @@ export default async function DeviceDetailPage({
           </form>
         </Card>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-4 sm:space-y-5">
           <Card title={dict.devices.confirmTitle} hint={dict.devices.confirmHint}>
             {device.reviewNote ? (
               <p className="mb-3 text-[13px] text-[var(--text-muted)]">
                 {t(dict.devices.adminNote, { note: device.reviewNote })}
               </p>
             ) : null}
-            <ConfirmDeviceForm
-              deviceId={device.id}
-              noteLabel={dict.devices.reviewNote}
-              notePlaceholder={dict.devices.reviewNotePh}
-              approveLabel={dict.devices.approve}
-              rejectLabel={dict.devices.reject}
-              pendingLabel={dict.toast.saving}
-            />
+            {status === "PENDING" ? (
+              <ConfirmDeviceForm
+                deviceId={device.id}
+                noteLabel={dict.devices.reviewNote}
+                notePlaceholder={dict.devices.reviewNotePh}
+                approveLabel={dict.devices.approve}
+                rejectLabel={dict.devices.reject}
+                pendingLabel={dict.toast.saving}
+              />
+            ) : (
+              <p className="text-[14px] text-[var(--text-muted)]">
+                {status === "APPROVED"
+                  ? dict.devices.alreadyApproved
+                  : dict.devices.alreadyRejected}
+              </p>
+            )}
           </Card>
 
           <Card
@@ -186,15 +194,23 @@ export default async function DeviceDetailPage({
             {approved ? (
               <>
                 <pre className="se-code">{payload}</pre>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <a href={smsLink}>
-                    <Button type="button" variant="primary">
-                      {dict.devices.sendViaPhone}
-                    </Button>
-                  </a>
-                  <form action={markProvisionedAction}>
+                <div className="mt-4 flex min-w-0 flex-col gap-2">
+                  <SmsComposeButton
+                    simNumber={device.simNumber}
+                    body={payload}
+                    label={dict.devices.sendViaPhone}
+                    copyLabel={dict.devices.copyCfg}
+                    copyNumberLabel={dict.devices.copyNumber}
+                    copiedLabel={dict.devices.cfgCopied}
+                    pasteHint={dict.devices.cfgPasteHint}
+                  />
+                  <form action={markProvisionedAction} className="w-full sm:w-auto">
                     <input type="hidden" name="id" value={device.id} />
-                    <SubmitButton variant="secondary" pendingLabel={dict.toast.saving}>
+                    <SubmitButton
+                      variant="secondary"
+                      pendingLabel={dict.toast.saving}
+                      className="w-full sm:w-auto"
+                    >
                       {dict.devices.markAsSent}
                     </SubmitButton>
                   </form>

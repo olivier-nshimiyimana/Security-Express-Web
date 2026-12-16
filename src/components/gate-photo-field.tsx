@@ -126,7 +126,7 @@ export function GatePhotoField({ name = "gatePhoto", label, labels }: Props) {
   }
 
   return (
-    <div className="mb-4">
+    <div className="relative mb-4 min-w-0">
       <p className="mb-1.5 block text-[12.5px] font-semibold tracking-[0.01em] text-[var(--text-muted)]">
         {label ?? labels.label}
       </p>
@@ -161,24 +161,26 @@ export function GatePhotoField({ name = "gatePhoto", label, labels }: Props) {
         aria-hidden
       />
 
-      {/* Keep inputs in the layout (not display:none) so iOS/Android allow activation via label */}
-      <input
-        id={cameraId}
-        ref={cameraRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="absolute h-px w-px opacity-0"
-        onChange={(e) => applyFile(e.target.files?.[0] ?? null)}
-      />
-      <input
-        id={galleryId}
-        ref={galleryRef}
-        type="file"
-        accept="image/*"
-        className="absolute h-px w-px opacity-0"
-        onChange={(e) => applyFile(e.target.files?.[0] ?? null)}
-      />
+      {/* Clipped, not free absolute — free absolute file inputs were blowing mobile page width */}
+      <div className="pointer-events-none absolute h-0 w-0 overflow-hidden opacity-0" aria-hidden>
+        <input
+          id={cameraId}
+          ref={cameraRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          tabIndex={-1}
+          onChange={(e) => applyFile(e.target.files?.[0] ?? null)}
+        />
+        <input
+          id={galleryId}
+          ref={galleryRef}
+          type="file"
+          accept="image/*"
+          tabIndex={-1}
+          onChange={(e) => applyFile(e.target.files?.[0] ?? null)}
+        />
+      </div>
 
       {fileLabel ? (
         <p className="mt-2 text-[12.5px] text-[var(--text-muted)]">
@@ -193,7 +195,7 @@ export function GatePhotoField({ name = "gatePhoto", label, labels }: Props) {
           className="mt-2 h-40 w-full rounded-[var(--radius)] border border-[var(--border)] object-cover sm:h-44"
         />
       ) : null}
-      <p className="mt-1.5 text-[12px] text-[var(--text-faint)]">{labels.hint}</p>
+      <p className="mt-1.5 break-words text-[12px] text-[var(--text-faint)]">{labels.hint}</p>
 
       {camOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">

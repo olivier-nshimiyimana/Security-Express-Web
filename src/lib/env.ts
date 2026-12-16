@@ -24,3 +24,11 @@ export function getOfficerApiKey() {
   }
   return process.env.OFFICER_API_KEY || DEV_OFFICER_KEY;
 }
+
+/** Canonical public origin for absolute media URLs (officer app gate photos). */
+export function getPublicAppUrl() {
+  const explicit = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (explicit) return explicit.replace(/\/$/, "");
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return null;
+}

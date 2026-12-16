@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { deleteWorkerAction, updateWorkerAction } from "@/lib/actions";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { PasswordInput } from "@/components/password-input";
 import { Shell } from "@/components/shell";
 import { Button, Card, Field, Input, LinkButton } from "@/components/ui";
 import { getDictionary } from "@/i18n/get-dictionary";
@@ -36,7 +37,12 @@ export default async function WorkerDetailPage({
             <Input name="name" required defaultValue={worker.name} />
           </Field>
           <Field label={dict.workers.newPassword} hint={dict.workers.keepPassword}>
-            <Input name="password" type="password" minLength={4} />
+            <PasswordInput
+              name="password"
+              minLength={4}
+              showLabel={dict.common.showPassword}
+              hideLabel={dict.common.hidePassword}
+            />
           </Field>
           <label className="mb-4 flex items-center gap-2 text-[14px]">
             <input

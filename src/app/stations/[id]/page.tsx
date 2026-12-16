@@ -6,10 +6,11 @@ import {
 } from "@/lib/actions";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { ListCard } from "@/components/list-card";
 import { Shell } from "@/components/shell";
+import { SubmitButton } from "@/components/submit-button";
 import {
   Badge,
-  Button,
   Card,
   Field,
   Input,
@@ -26,16 +27,30 @@ export default async function StationDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const session = await getSession();
-  const { locale, dict } = await getDictionary();
-  const station = await prisma.station.findUnique({
-    where: { id },
-    include: { devices: { orderBy: { deviceId: "asc" } } },
-  });
+  const [session, { locale, dict }, station] = await Promise.all([
+    getSession(),
+    getDictionary(),
+    prisma.station.findUnique({
+      where: { id },
+      include: {
+        devices: {
+          select: {
+            id: true,
+            deviceId: true,
+            simNumber: true,
+            ownerName: true,
+            reviewStatus: true,
+          },
+          orderBy: { deviceId: "asc" },
+        },
+      },
+    }),
+  ]);
   if (!station) notFound();
 
   const targets = await prisma.station.findMany({
     where: { status: "ACTIVE", id: { not: station.id } },
+    select: { id: true },
     orderBy: { name: "asc" },
   });
 
@@ -58,7 +73,7 @@ export default async function StationDetailPage({
         </>
       }
     >
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
         <Card title={dict.stations.editTitle} hint={dict.stations.editHint}>
           <form action={updateStationAction}>
             <input type="hidden" name="id" value={station.id} />
@@ -83,34 +98,42 @@ export default async function StationDetailPage({
             <Field label={dict.common.notes}>
               <TextArea name="notes" rows={3} defaultValue={station.notes} />
             </Field>
-            <Button type="submit" variant="primary">
+            <SubmitButton pendingLabel={dict.toast.saving}>
               {dict.stations.saveChanges}
-            </Button>
+            </SubmitButton>
           </form>
-          <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--border)] pt-4">
-            <form action={setStationStatusAction}>
+          <div className="mt-4 flex flex-col gap-2 border-t border-[var(--border)] pt-4 sm:flex-row sm:flex-wrap">
+            <form action={setStationStatusAction} className="sm:contents">
               <input type="hidden" name="id" value={station.id} />
               <input
                 type="hidden"
                 name="status"
                 value={station.status === "ACTIVE" ? "OFFLINE" : "ACTIVE"}
               />
-              <Button type="submit" variant={station.status === "ACTIVE" ? "danger" : "primary"}>
+              <SubmitButton
+                variant={station.status === "ACTIVE" ? "danger" : "primary"}
+                pendingLabel={dict.toast.saving}
+                className="w-full sm:w-auto"
+              >
                 {station.status === "ACTIVE"
                   ? dict.stations.markOffline
                   : dict.stations.markActive}
-              </Button>
+              </SubmitButton>
             </form>
-            <form action={deleteStationAction}>
+            <form action={deleteStationAction} className="sm:contents">
               <input type="hidden" name="id" value={station.id} />
-              <Button type="submit" variant="ghost">
+              <SubmitButton
+                variant="ghost"
+                pendingLabel={dict.toast.saving}
+                className="w-full sm:w-auto"
+              >
                 {dict.stations.deleteStation}
-              </Button>
+              </SubmitButton>
             </form>
           </div>
         </Card>
 
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           <Card title={dict.stations.rerouteTitle} hint={dict.stations.rerouteHint}>
             <p className="mb-4 text-[14px] text-[var(--text-muted)]">
               {t(dict.stations.rerouteBody, { count: station.devices.length })}
@@ -118,30 +141,57 @@ export default async function StationDetailPage({
             {targets.length === 0 ? (
               <p className="text-[14px] text-[var(--accent)]">{dict.stations.noTarget}</p>
             ) : (
-              <LinkButton href={`/stations/${station.id}/reroute`} variant="danger">
+              <LinkButton
+                href={`/stations/${station.id}/reroute`}
+                variant="danger"
+                className="w-full sm:w-auto"
+              >
                 {dict.stations.openReroute}
               </LinkButton>
             )}
           </Card>
 
           <Card title={dict.stations.assignedHomes}>
-            <ul className="divide-y divide-[var(--border)]">
-              {station.devices.map((device) => (
-                <li
-                  key={device.id}
-                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <div>
-                    <div className="font-semibold">{device.deviceId}</div>
-                    <div className="text-[13px] text-[var(--text-muted)]">{device.simNumber}</div>
-                  </div>
-                  <LinkButton href={`/devices/${device.id}`}>{dict.common.open}</LinkButton>
-                </li>
-              ))}
-              {station.devices.length === 0 ? (
-                <li className="text-[14px] text-[var(--text-muted)]">{dict.stations.noDevices}</li>
-              ) : null}
-            </ul>
+            {station.devices.length === 0 ? (
+              <p className="text-[14px] text-[var(--text-muted)]">{dict.stations.noDevices}</p>
+            ) : (
+              <ul className="space-y-3">
+                {station.devices.map((device) => {
+                  const status = device.reviewStatus as
+                    | "PENDING"
+                    | "APPROVED"
+                    | "REJECTED";
+                  return (
+                    <li key={device.id}>
+                      <ListCard
+                        href={`/devices/${device.id}`}
+                        title={device.deviceId}
+                        subtitle={
+                          <>
+                            {device.simNumber}
+                            {device.ownerName ? ` · ${device.ownerName}` : ""}
+                          </>
+                        }
+                        badge={
+                          <Badge
+                            tone={
+                              status === "APPROVED"
+                                ? "ok"
+                                : status === "REJECTED"
+                                  ? "warn"
+                                  : "accent"
+                            }
+                          >
+                            {dict.review[status] ?? device.reviewStatus}
+                          </Badge>
+                        }
+                        actionLabel={dict.common.open}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </Card>
         </div>
       </div>

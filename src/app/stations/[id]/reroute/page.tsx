@@ -3,6 +3,7 @@ import { markProvisionedAction, rerouteStationAction } from "@/lib/actions";
 import { getSession } from "@/lib/auth";
 import { deviceWithStationCfg } from "@/lib/cfg-sms";
 import { prisma } from "@/lib/db";
+import { SmsComposeButton } from "@/components/sms-compose-button";
 import { Shell } from "@/components/shell";
 import { Button, Card, Field, LinkButton, Select } from "@/components/ui";
 import { t } from "@/i18n/dictionaries";
@@ -31,7 +32,8 @@ export default async function ReroutePage({
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
-  const alreadyMoved = Boolean(query.to) && movedIds.length > 0;
+  // Success when redirect includes `to=` (including empty stations with count=0).
+  const alreadyMoved = Boolean(query.to);
   const toStation = query.to
     ? await prisma.station.findUnique({ where: { id: query.to } })
     : null;
@@ -92,19 +94,23 @@ export default async function ReroutePage({
               {t(dict.stations.rerouteDone, { name: toStation?.name ?? "" })}
             </p>
           </Card>
-          {payloads.map(({ device, payload, smsLink, patrol }) => (
+          {payloads.map(({ device, payload, patrol }) => (
             <Card key={device.id} title={device.deviceId}>
               <p className="mb-3 text-[13.5px] text-[var(--text-muted)]">
                 SIM {device.simNumber} · P1 {patrol.primary}
                 {patrol.secondary ? ` · P2 ${patrol.secondary}` : ""}
               </p>
               <pre className="se-code">{payload}</pre>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <a href={smsLink}>
-                  <Button type="button" variant="primary">
-                    {dict.stations.sendCfg}
-                  </Button>
-                </a>
+              <div className="mt-4 flex flex-col gap-2">
+                <SmsComposeButton
+                  simNumber={device.simNumber}
+                  body={payload}
+                  label={dict.stations.sendCfg}
+                  copyLabel={dict.devices.copyCfg}
+                  copyNumberLabel={dict.devices.copyNumber}
+                  copiedLabel={dict.devices.cfgCopied}
+                  pasteHint={dict.devices.cfgPasteHint}
+                />
                 <form action={markProvisionedAction}>
                   <input type="hidden" name="id" value={device.id} />
                   <input

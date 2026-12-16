@@ -8,6 +8,7 @@ async function main() {
   const adminPassword = process.env.ADMIN_PASSWORD ?? "admin123";
   const adminName = process.env.ADMIN_NAME ?? "Dispatch Admin";
 
+  const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
   await prisma.user.upsert({
     where: { username: adminUsername },
     update: {
@@ -15,25 +16,33 @@ async function main() {
       role: "ADMIN",
       active: true,
       canRegisterDevices: true,
+      passwordHash: adminPasswordHash,
     },
     create: {
       username: adminUsername,
       name: adminName,
       role: "ADMIN",
       canRegisterDevices: true,
-      passwordHash: await bcrypt.hash(adminPassword, 10),
+      passwordHash: adminPasswordHash,
     },
   });
 
+  const workerPasswordHash = await bcrypt.hash("worker123", 10);
   await prisma.user.upsert({
     where: { username: "field.worker" },
-    update: {},
+    update: {
+      name: "Field Worker",
+      role: "WORKER",
+      active: true,
+      canRegisterDevices: true,
+      passwordHash: workerPasswordHash,
+    },
     create: {
       username: "field.worker",
       name: "Field Worker",
       role: "WORKER",
       canRegisterDevices: true,
-      passwordHash: await bcrypt.hash("worker123", 10),
+      passwordHash: workerPasswordHash,
     },
   });
 

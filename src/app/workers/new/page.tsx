@@ -1,5 +1,6 @@
 import { createWorkerAction } from "@/lib/actions";
 import { getSession } from "@/lib/auth";
+import { PasswordInput } from "@/components/password-input";
 import { SubmitButton } from "@/components/submit-button";
 import { Card, Field, Input } from "@/components/ui";
 import { Shell } from "@/components/shell";
@@ -26,7 +27,13 @@ export default async function NewWorkerPage() {
             <Input name="name" required placeholder="Jean Kabanga" />
           </Field>
           <Field label={dict.workers.tempPassword}>
-            <Input name="password" type="password" required minLength={4} />
+            <PasswordInput
+              name="password"
+              required
+              minLength={4}
+              showLabel={dict.common.showPassword}
+              hideLabel={dict.common.hidePassword}
+            />
           </Field>
           <label className="mb-4 flex items-center gap-2 text-[14px] text-[var(--text)]">
             <input

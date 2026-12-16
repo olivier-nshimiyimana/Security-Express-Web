@@ -4,8 +4,13 @@ TypeScript Next.js console for TTGO T-Call homes, stations, workers, and CFG SMS
 
 ## Roles
 
-- **Admin** — stations, workers, confirm homes, CFG provisioning, can also register devices
-- **Worker** — field portal only: register / edit homes (submitted as `PENDING` until admin confirms)
+| Actor | Where | Job |
+|---|---|---|
+| **Admin** | Web `/login/admin` | Stations, workers, confirm homes, CFG provisioning |
+| **Worker** | Web `/login/worker` | Register / edit homes (`PENDING` until admin confirms) |
+| **Officer phone** | Android `SecurityExpressPatrol` | Sync approved homes via API; call/SMS alerts (no registration) |
+
+Field registration is **web-only**. The patrol Android app does not create homes.
 
 ## Stack (review deploy)
 
@@ -52,6 +57,7 @@ Default seed logins (change before a real review if you prefer):
 | `COOKIE_SECURE` | `true` on HTTPS (Vercel) |
 | `TTGO_ADMIN_PIN` | PIN inside CFG SMS (default `9988`) |
 | `OFFICER_API_KEY` | Header key for officer API (24+ chars in production) |
+| `NEXT_PUBLIC_APP_URL` | Optional canonical origin for absolute gate photo URLs |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_NAME` | Seed admin account |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token (required on Vercel for photos) |
 
@@ -69,6 +75,7 @@ Default seed logins (change before a real review if you prefer):
    - `TTGO_ADMIN_PIN`
    - `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_NAME`
    - `BLOB_READ_WRITE_TOKEN` (from Blob store)
+   - Optional: `NEXT_PUBLIC_APP_URL=https://your-app.vercel.app`
 
 5. Deploy. Build uses `prisma generate && next build` (see `package.json`).
 6. From your machine (with Neon URLs in `.env`), seed once if the DB is empty:
@@ -86,13 +93,15 @@ npm run db:seed
 
 7. Send your boss: **https://your-app.vercel.app/login** plus admin (and optional worker) credentials.
 
-## Officer API
+## Officer API (Android patrol phone)
 
-Only **APPROVED** homes are returned:
+Homes are **scoped by patrol phone** (station primary/backup, or home P1/P2 override) — not the whole country. `phone` is required. `gatePhotoUrl` is absolute when possible.
 
 ```bash
-curl.exe -H "x-officer-api-key: YOUR_OFFICER_API_KEY" https://your-app.vercel.app/api/officer/homes
+curl.exe -H "x-officer-api-key: YOUR_OFFICER_API_KEY" "https://your-app.vercel.app/api/officer/homes?phone=+243819999001"
 ```
+
+Put `OFFICER_API_KEY`, base URL, and `OFFICER_PATROL_PHONE` in the Android app `local.properties` (see `SecurityExpressPatrol/README.md`).
 
 ## Language
 
